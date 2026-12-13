@@ -3,6 +3,10 @@
 A simple, VS Code-style SQL tool for learning, built with React.
 It runs **real PostgreSQL** in the browser (via [PGlite](https://pglite.dev)), so there's no database server to install.
 
+## Live demo
+
+https://aniwakalkar.github.io/sql-studio/  (deployed automatically by `.github/workflows/deploy.yml` on every push to `master`)
+
 ## Start it
 
 Double-click **`start.bat`**, or in a terminal:
@@ -12,10 +16,6 @@ cd sql-studio
 npm install      # first time only
 npm run dev      # opens http://localhost:7341 in your browser
 ```
-
-## Live demo
-
-https://aniwakalkar.github.io/sql-studio/  (deployed automatically by `.github/workflows/deploy.yml` on every push to `master`)
 
 ## What's inside
 
