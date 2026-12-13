@@ -5,7 +5,7 @@ It runs **real PostgreSQL** in the browser (via [PGlite](https://pglite.dev)), s
 
 ## Live demo
 
-https://aniwakalkar.github.io/sql-studio/  (deployed automatically by `.github/workflows/deploy.yml` on every push to `master`)
+https://aniwakalkar.github.io/sql-studio/
 
 ## Start it
 
