@@ -1,11 +1,11 @@
-# SQL Studio
+# SQL Playground
 
 A simple, VS Code-style SQL tool for learning, built with React.
 It runs **real PostgreSQL** in the browser (via [PGlite](https://pglite.dev)), so there's no database server to install.
 
 ## Live demo
 
-https://aniwakalkar.github.io/sql-studio/
+[https://aniwakalkar.github.io/sql-playground/](https://aniwakalkar.github.io/sql-playground/)
 
 ## Start it
 
