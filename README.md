@@ -12,7 +12,7 @@ It runs **real PostgreSQL** in the browser (via [PGlite](https://pglite.dev)), s
 Double-click **`start.bat`**, or in a terminal:
 
 ```bash
-cd sql-studio
+cd sql-playground
 npm install      # first time only
 npm run dev      # opens http://localhost:7341 in your browser
 ```
