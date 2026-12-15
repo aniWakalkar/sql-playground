@@ -555,7 +555,7 @@ export default function App() {
     setSidebarView(view)
   }
 
-  // The sidebar follows the open tab: notes for a note, question numbers for Practice, else the Explorer.
+  // The sidebar follows the open tab: notes for a note, none for Practice and the app guide, else the Explorer.
   // The search leaves it as it is
   // Closing a tab is different: the Notes or the Explorer stay as they are, whichever tab comes next
   const previousTab = useRef(null)
@@ -574,8 +574,7 @@ export default function App() {
     })
   }, [activeTab])
 
-  function togglePractice() {
-    if (activeTab === PRACTICE_TAB && practice.question) return toggleSidebarView('practice')
+  function openPractice() {
     setSidebarView('practice')
     openTab(PRACTICE_TAB)
     setSidebarOpen(true)
@@ -587,8 +586,8 @@ export default function App() {
     setSidebarOpen(true)
   }
 
-  // The app guide and the levels screen have nothing to list in the sidebar, so they get its space
-  const sidebarVisible = sidebarOpen && sidebarView !== 'guide' && !(sidebarView === 'practice' && !practice.question)
+  // The app guide and Practice have nothing to list in the sidebar, so they get its space
+  const sidebarVisible = sidebarOpen && sidebarView !== 'guide' && sidebarView !== 'practice'
 
   // ---------- render ----------
 
@@ -622,9 +621,9 @@ export default function App() {
     <div className="app">
       <div className="workbench">
         <ActivityBar
-          activeView={sidebarOpen ? sidebarView : null}
+          activeView={sidebarVisible || sidebarView === 'practice' || sidebarView === 'guide' ? sidebarView : null}
           onToggleView={toggleSidebarView}
-          onTogglePractice={togglePractice}
+          onOpenPractice={openPractice}
           onOpenGuide={openGuide}
         />
         {sidebarVisible && (
@@ -632,12 +631,6 @@ export default function App() {
             <div className="sidebar-wrap" style={{ width: leftWidth }}>
               <Explorer
                 view={sidebarView}
-                practice={{
-                  ...practice,
-                  // the numbers stay visible while searching, so they also lead back to the Practice tab
-                  goTo: (i) => { practice.goTo(i); openTab(PRACTICE_TAB) },
-                  openRound: (r) => { practice.openRound(r); openTab(PRACTICE_TAB) },
-                }}
                 search={searchBox}
                 databases={databases}
                 activeDb={activeDb}
@@ -681,7 +674,7 @@ export default function App() {
           onOpenInEditor={openInEditor}
           onOpenNote={openNote}
           noteTarget={noteTarget}
-          practice={activeTab === PRACTICE_TAB ? { practice, showNav: !(sidebarOpen && sidebarView === 'practice') } : null}
+          practice={activeTab === PRACTICE_TAB ? { practice } : null}
           search={activeTab === SEARCH_TAB ? { query: searchQuery, onQuery: setSearchQuery, box: notesVisible ? null : searchBox } : null}
           er={activeEr && { ...activeEr, schema: schemas[activeEr.db] }}
           onFocusEr={(table) => focusEr(activeEr.id, activeEr.db, table)}

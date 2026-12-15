@@ -1,19 +1,14 @@
-import { LEVELS, ROUNDS, solvedCount } from './questions.js'
+import { LEVELS, ROUNDS } from './questions.js'
 
-// Back button and question numbers of the open level
+// Above the question: back to the Practice screen with the levels, then the question numbers of the open level
 export default function PracticeNav({ practice }) {
   const { solved, round, level, index, questions, goTo, openRound } = practice
 
   return (
-    <div className="practice-nav">
-      <button className="practice-back" title="Back to all levels" onClick={() => openRound(round)}>
-        <i className="codicon codicon-arrow-left" />
-        <span>
-          <b>{ROUNDS[round].name}</b>
-          <span className="dim">Level {level + 1}: {LEVELS[level].name}</span>
-        </span>
+    <nav className="practice-nav" aria-label={`${ROUNDS[round].name}, level ${level + 1}: ${LEVELS[level].name}`}>
+      <button className="practice-back" title="Back to the rounds and levels" onClick={() => openRound(round)}>
+        <i className="codicon codicon-arrow-left" /> SQL Practice
       </button>
-      <div className="dim">{solvedCount(round, level, solved)} of {questions.length} solved</div>
       <div className="practice-steps">
         {questions.map((q, i) => (
           <button
@@ -27,6 +22,6 @@ export default function PracticeNav({ practice }) {
           </button>
         ))}
       </div>
-    </div>
+    </nav>
   )
 }
