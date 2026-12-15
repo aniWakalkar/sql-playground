@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react'
 import Editor from '@monaco-editor/react'
 import NoteView from './NoteView.jsx'
+import SearchView from './SearchView.jsx'
+import PracticeView from '../practice/PracticeView.jsx'
 import ErTab from './ErTab.jsx'
 import { modelPath } from '../util.js'
 
-const TAB_ICONS = { sql: 'database icon-sqlfile', note: 'markdown icon-md', er: 'type-hierarchy icon-er' }
+const TAB_ICONS = { sql: 'database icon-sqlfile', note: 'markdown icon-md', er: 'type-hierarchy icon-er', search: 'search', practice: 'mortar-board' }
 
 const EDITOR_OPTIONS = {
   fontSize: 14,
@@ -24,15 +26,15 @@ const EDITOR_OPTIONS = {
 }
 
 export default function EditorArea({
-  tabs, activeTab, onSelectTab, onCloseTab, onCloseAllTabs, onNewFile, onRenameFile,
+  tabs, activeTab, onSelectTab, onCloseTab, onCloseAllTabs, onOpenSearch, onNewFile, onRenameFile,
   editorFile, onChange, onMount,
-  note, notes, onRunSnippet, onOpenInEditor, onOpenNote,
+  note, notes, noteTarget, onRunSnippet, onOpenInEditor, onOpenNote, search, practice,
   er, onFocusEr, onShowDatabaseEr,
   databases, activeDb, onSelectDb, running, onRun, onFormat,
   outputOpen, onToggleOutput,
 }) {
-  // a note or an ER diagram is showing instead of the SQL editor
-  const viewActive = Boolean(note || er)
+  // a note, the search, practice or an ER diagram is showing instead of the SQL editor
+  const viewActive = Boolean(note || search || practice || er)
 
   // Keep the active tab visible when there are more tabs than fit
   const tabsRef = useRef(null)
@@ -84,13 +86,16 @@ export default function EditorArea({
           <i className="codicon codicon-add" />
         </button>
         <span className="spacer" />
+        <button className="icon-btn tab-search" title="Search notes (Ctrl+Shift+F)" aria-label="Search notes" onClick={onOpenSearch}>
+          <i className="codicon codicon-search" />
+        </button>
         {tabs.length > 0 && (
           <button className="icon-btn tab-close-all" title="Close all tabs (your files are kept)" onClick={onCloseAllTabs}>
             <i className="codicon codicon-close-all" />
           </button>
         )}
         {/* Only when the Output panel is closed; while it is open, its own ✕ closes it */}
-        {!outputOpen && (
+        {!outputOpen && !practice && (
           <button className="icon-btn tab-panel-toggle" title="Show the Output panel (Ctrl+J)" onClick={onToggleOutput}>
             <i className="codicon codicon-layout-sidebar-right-off" />
           </button>
@@ -150,8 +155,12 @@ export default function EditorArea({
       )}
 
       {note && (
-        <NoteView note={note} notes={notes} onRun={onRunSnippet} onOpenInEditor={onOpenInEditor} onOpenNote={onOpenNote} />
+        <NoteView note={note} target={noteTarget} notes={notes} onRun={onRunSnippet} onOpenInEditor={onOpenInEditor} onOpenNote={onOpenNote} />
       )}
+
+      {search && <SearchView {...search} notes={notes} onOpenInEditor={onOpenInEditor} onOpenNote={onOpenNote} />}
+
+      {practice && <PracticeView {...practice} />}
 
       {er && (
         <ErTab db={er.db} table={er.table} schema={er.schema} onFocusTable={onFocusEr} onShowDatabase={onShowDatabaseEr} />

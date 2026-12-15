@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import * as monaco from 'monaco-editor'
+import { usePractice } from './practice/usePractice.js'
 import ActivityBar from './components/ActivityBar.jsx'
 import Explorer from './components/Explorer.jsx'
 import EditorArea from './components/EditorArea.jsx'
@@ -8,16 +9,16 @@ import StatusBar from './components/StatusBar.jsx'
 import Splitter from './components/Splitter.jsx'
 import * as dbm from './db.js'
 import { loadSchema } from './schema.js'
-import { DEFAULT_QUERY_FILE, NOTES } from './defaults.js'
+import { APP_GUIDE_ID, DEFAULT_QUERY_FILE, NOTES } from './defaults.js'
 import { runScript } from './runner.js'
 import { splitStatements } from './sqlSplit.js'
 import { setCompletionSchema } from './sqlLanguage.js'
-import { clamp, erTabId, formatMs, isErTab, isNoteTab, isViewTab, load, modelPath, newId, noteTabId, parseErTab, quoteIdent, save } from './util.js'
+import { clamp, erTabId, formatMs, isErTab, isNoteTab, isViewTab, load, modelPath, newId, noteTabId, parseErTab, PRACTICE_TAB, quoteIdent, save, SEARCH_TAB } from './util.js'
 
 function loadWorkspace() {
   let files = load('files')
   if (!Array.isArray(files) || !files.length) files = [{ id: 'practice', ...DEFAULT_QUERY_FILE }]
-  const valid = new Set([...files.map((f) => f.id), ...NOTES.map((n) => noteTabId(n.id))])
+  const valid = new Set([...files.map((f) => f.id), ...NOTES.map((n) => noteTabId(n.id)), PRACTICE_TAB])
   let openTabs = (load('openTabs') ?? []).filter((id) => valid.has(id))
   if (!openTabs.length) openTabs = [files[0].id]
   let activeTab = load('activeTab')
@@ -30,6 +31,7 @@ function loadWorkspace() {
 
 const initial = loadWorkspace()
 let runCounter = 0
+const GUIDE_TAB = noteTabId(APP_GUIDE_ID)
 
 // Underline the failing part of the query in the editor, like VS Code's red squiggles
 function markError({ model, base }, error) {
@@ -93,6 +95,11 @@ export default function App() {
   const [pgVersion, setPgVersion] = useState('')
   const [cursor, setCursor] = useState({ line: 1, column: 1, selected: 0 })
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [sidebarView, setSidebarView] = useState('explorer') // 'explorer' | 'notes' | 'practice' | 'guide'
+  const practice = usePractice()
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchFocus, setSearchFocus] = useState(false) // true until the search box has taken the focus
+  const [noteTarget, setNoteTarget] = useState(null) // heading to scroll to in a note
   const [leftWidth, setLeftWidth] = useState(() => load('leftWidth', 280))
   const [rightWidth, setRightWidth] = useState(() => load('rightWidth', 560))
   const [outputOpen, setOutputOpen] = useState(() => load('outputOpen', true))
@@ -281,6 +288,19 @@ export default function App() {
     setOpenTabs(next)
     if (live.current.activeTab === id) setActiveTab(next[i] ?? next[i - 1] ?? null)
   }, [])
+
+  const openNote = useCallback((noteId, headingIndex) => {
+    setNoteTarget(headingIndex == null ? null : { noteId, headingIndex })
+    openTab(noteTabId(noteId))
+  }, [openTab])
+
+  const showSearch = useCallback(() => openTab(SEARCH_TAB), [openTab])
+  const searchFocused = useCallback(() => setSearchFocus(false), [])
+
+  const openSearch = useCallback(() => {
+    openTab(SEARCH_TAB)
+    setSearchFocus(true)
+  }, [openTab])
 
   // Only closes the tabs: query files stay in the Explorer
   const closeAllTabs = useCallback(() => {
@@ -497,7 +517,7 @@ export default function App() {
 
   // App-wide shortcuts (the ones Monaco doesn't already handle)
   const shortcuts = useRef({})
-  shortcuts.current = { newFile, closeTab }
+  shortcuts.current = { newFile, closeTab, openSearch }
   useEffect(() => {
     const onKey = (e) => {
       const ctrl = e.ctrlKey || e.metaKey
@@ -511,6 +531,9 @@ export default function App() {
       } else if (ctrl && !e.shiftKey && key === 'b') {
         e.preventDefault()
         setSidebarOpen((open) => !open)
+      } else if (ctrl && e.shiftKey && key === 'f') {
+        e.preventDefault()
+        shortcuts.current.openSearch()
       } else if (ctrl && !e.shiftKey && key === 'j') {
         e.preventDefault()
         setOutputOpen((open) => !open)
@@ -526,6 +549,47 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  // Activity bar icons: show that view, or hide the sidebar if the view is already showing
+  function toggleSidebarView(view) {
+    setSidebarOpen(!(sidebarOpen && sidebarView === view))
+    setSidebarView(view)
+  }
+
+  // The sidebar follows the open tab: notes for a note, question numbers for Practice, else the Explorer.
+  // The search leaves it as it is
+  // Closing a tab is different: the Notes or the Explorer stay as they are, whichever tab comes next
+  const previousTab = useRef(null)
+  useEffect(() => {
+    const closed = previousTab.current !== null && !live.current.openTabs.includes(previousTab.current)
+    previousTab.current = activeTab
+    const viewOfTab =
+      activeTab === PRACTICE_TAB ? 'practice'
+      : activeTab === GUIDE_TAB ? 'guide'
+      : isNoteTab(activeTab) ? 'notes'
+      : 'explorer'
+    if (activeTab === SEARCH_TAB) return
+    setSidebarView((view) => {
+      const keep = closed && (view === 'notes' || (view === 'explorer' && (viewOfTab === 'notes' || viewOfTab === 'explorer')))
+      return keep ? view : viewOfTab
+    })
+  }, [activeTab])
+
+  function togglePractice() {
+    if (activeTab === PRACTICE_TAB && practice.question) return toggleSidebarView('practice')
+    setSidebarView('practice')
+    openTab(PRACTICE_TAB)
+    setSidebarOpen(true)
+  }
+
+  function openGuide() {
+    openTab(GUIDE_TAB)
+    setSidebarView('guide')
+    setSidebarOpen(true)
+  }
+
+  // The app guide and the levels screen have nothing to list in the sidebar, so they get its space
+  const sidebarVisible = sidebarOpen && sidebarView !== 'guide' && !(sidebarView === 'practice' && !practice.question)
+
   // ---------- render ----------
 
   const tabs = openTabs
@@ -534,6 +598,8 @@ export default function App() {
         const note = NOTES.find((n) => noteTabId(n.id) === id)
         return note && { id, name: note.name, kind: 'note' }
       }
+      if (id === PRACTICE_TAB) return { id, name: 'Practice', kind: 'practice' }
+      if (id === SEARCH_TAB) return { id, name: 'Search notes', kind: 'search' }
       if (isErTab(id)) {
         const { db, table } = parseErTab(id)
         return databases.includes(db) && { id, name: `ER: ${table ?? db}`, kind: 'er' }
@@ -548,18 +614,31 @@ export default function App() {
   const activeNote = isNoteTab(activeTab) ? NOTES.find((n) => noteTabId(n.id) === activeTab) : null
   const activeEr = isErTab(activeTab) && tabs.some((t) => t.id === activeTab) ? { id: activeTab, ...parseErTab(activeTab) } : null
 
+  // The search box is above the notes list, or in the search tab while that list is not showing
+  const notesVisible = sidebarOpen && sidebarView === 'notes'
+  const searchBox = { query: searchQuery, onQuery: setSearchQuery, onOpen: showSearch, focusRequested: searchFocus, onFocused: searchFocused }
+
   return (
     <div className="app">
       <div className="workbench">
         <ActivityBar
-          sidebarOpen={sidebarOpen}
-          onToggleSidebar={() => setSidebarOpen((open) => !open)}
-          onOpenGuide={() => openTab(noteTabId('app-guide'))}
+          activeView={sidebarOpen ? sidebarView : null}
+          onToggleView={toggleSidebarView}
+          onTogglePractice={togglePractice}
+          onOpenGuide={openGuide}
         />
-        {sidebarOpen && (
+        {sidebarVisible && (
           <>
             <div className="sidebar-wrap" style={{ width: leftWidth }}>
               <Explorer
+                view={sidebarView}
+                practice={{
+                  ...practice,
+                  // the numbers stay visible while searching, so they also lead back to the Practice tab
+                  goTo: (i) => { practice.goTo(i); openTab(PRACTICE_TAB) },
+                  openRound: (r) => { practice.openRound(r); openTab(PRACTICE_TAB) },
+                }}
+                search={searchBox}
                 databases={databases}
                 activeDb={activeDb}
                 schemas={schemas}
@@ -578,7 +657,7 @@ export default function App() {
                 onNewFile={newFile}
                 onRenameFile={renameFile}
                 onDeleteFile={deleteFile}
-                onOpenNote={(id) => openTab(noteTabId(id))}
+                onOpenNote={openNote}
               />
             </div>
             <Splitter onDrag={(dx) => setLeftWidth((w) => clamp(w + dx, 180, 560))} />
@@ -590,6 +669,7 @@ export default function App() {
           onSelectTab={setActiveTab}
           onCloseTab={closeTab}
           onCloseAllTabs={closeAllTabs}
+          onOpenSearch={openSearch}
           onNewFile={newFile}
           onRenameFile={renameFile}
           editorFile={editorFile}
@@ -599,7 +679,10 @@ export default function App() {
           notes={NOTES}
           onRunSnippet={(sql) => execute(sql)}
           onOpenInEditor={openInEditor}
-          onOpenNote={(id) => openTab(noteTabId(id))}
+          onOpenNote={openNote}
+          noteTarget={noteTarget}
+          practice={activeTab === PRACTICE_TAB ? { practice, showNav: !(sidebarOpen && sidebarView === 'practice') } : null}
+          search={activeTab === SEARCH_TAB ? { query: searchQuery, onQuery: setSearchQuery, box: notesVisible ? null : searchBox } : null}
           er={activeEr && { ...activeEr, schema: schemas[activeEr.db] }}
           onFocusEr={(table) => focusEr(activeEr.id, activeEr.db, table)}
           onShowDatabaseEr={() => focusEr(activeEr.id, activeEr.db, null)}
@@ -612,7 +695,8 @@ export default function App() {
           outputOpen={outputOpen}
           onToggleOutput={() => setOutputOpen((open) => !open)}
         />
-        {outputOpen && (
+        {/* Practice shows its own results and needs the width */}
+        {outputOpen && activeTab !== PRACTICE_TAB && (
           <>
             <Splitter onDrag={(dx) => setRightWidth((w) => clamp(w - dx, 260, Math.max(320, window.innerWidth - 560)))} />
             <div className="output-wrap" style={{ width: rightWidth }}>
@@ -621,7 +705,7 @@ export default function App() {
           </>
         )}
       </div>
-      <StatusBar activeDb={activeDb} pgVersion={pgVersion} status={status} cursor={cursor} showCursor={Boolean(editorFile) && !activeNote && !activeEr} />
+      <StatusBar activeDb={activeDb} pgVersion={pgVersion} status={status} cursor={cursor} showCursor={Boolean(editorFile) && !isViewTab(activeTab)} />
     </div>
   )
 }

@@ -4,14 +4,14 @@ SQL mein sirf Database, Table aur Data create/delete hi nahi karte. Hum Database
 
 Ye PostgreSQL ke according complete interview revision hai.
 
-> **SQL Studio mein practice karni hai?** Pehle ek alag database bana lo, taaki `company` ka data safe rahe:
+> **SQL Playground mein practice karni hai?** Pehle ek alag database bana lo, taaki `company` ka data safe rahe:
 >
 > ```sql
 > CREATE DATABASE playground;
 > USE playground;
 > ```
 >
-> `ALTER DATABASE ... OWNER` aur `ALTER DATABASE ... SET` ko real PostgreSQL server chahiye, isliye ye SQL Studio mein nahi chalenge. Database ka create, drop aur rename chalta hai.
+> `ALTER DATABASE ... OWNER` aur `ALTER DATABASE ... SET` ko real PostgreSQL server chahiye, isliye ye SQL Playground mein nahi chalenge. Database ka create, drop aur rename chalta hai.
 >
 > `OWNER TO admin_user` wale examples ke liye pehle role banana padta hai: `CREATE ROLE admin_user;`
 

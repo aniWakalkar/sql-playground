@@ -2,7 +2,7 @@
 
 Important questions for a Backend Developer with 2–3 years of experience, explained in simple English with examples.
 
-> **Practising in SQL Studio?** These examples are general. In the `company` database the employee key is `emp_id` (not `id`), and tables like `customers` and `accounts` don't exist, so adjust those names before running a query.
+> **Practising in SQL Playground?** These examples are general. In the `company` database the employee key is `emp_id` (not `id`), and tables like `customers` and `accounts` don't exist, so adjust those names before running a query.
 
 ---
 

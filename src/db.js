@@ -4,6 +4,7 @@ import { load, remove, save } from './util.js'
 
 // Each database is its own PGlite (real PostgreSQL) instance, stored in the
 // browser's IndexedDB so your data survives a page reload.
+// (The prefix is the app's old name. Do not change it: people would lose their databases)
 const STORE_PREFIX = 'sqlstudio-'
 const instances = new Map()
 
@@ -32,6 +33,13 @@ export function getDatabase(name) {
     instances.set(name, ready)
   }
   return instances.get(name)
+}
+
+/** A private copy of the practice data in memory, used to check answers in Practice. */
+export async function openSampleDatabase() {
+  const db = await PGlite.create({ parsers })
+  await db.exec(DEFAULT_DATABASES.company)
+  return db
 }
 
 function checkNewName(name, list) {

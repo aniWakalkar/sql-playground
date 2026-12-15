@@ -10,7 +10,7 @@ const cellText = (v) => {
   return String(v)
 }
 
-function ResultTable({ columns, rows }) {
+export function ResultTable({ columns, rows }) {
   const [copied, setCopied] = useState(false)
   const shown = rows.slice(0, MAX_ROWS)
 
