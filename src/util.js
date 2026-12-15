@@ -1,3 +1,4 @@
+// The app's old name. Do not change it: saved files, tabs and practice progress would no longer be found
 const PREFIX = 'sqlstudio.'
 
 export function load(key, fallback = null) {
@@ -36,9 +37,11 @@ export function parseErTab(id) {
   return { db, table: rest.join(':') || null }
 }
 // Tabs that show something other than the SQL editor
-export const isViewTab = (id) => isNoteTab(id) || isErTab(id)
+export const SEARCH_TAB = 'search'
+export const PRACTICE_TAB = 'practice-round'
+export const isViewTab = (id) => isNoteTab(id) || isErTab(id) || id === SEARCH_TAB || id === PRACTICE_TAB
 export const newId = () => Math.random().toString(36).slice(2, 10)
-export const modelPath = (fileId) => `inmemory://sqlstudio/${fileId}.sql`
+export const modelPath = (fileId) => `inmemory://sql-playground/${fileId}.sql`
 export const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 
 export const quoteIdent = (name) => (/^[a-z_][a-z0-9_]*$/.test(name) ? name : `"${name.replace(/"/g, '""')}"`)

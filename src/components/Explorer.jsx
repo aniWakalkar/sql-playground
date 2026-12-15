@@ -1,4 +1,9 @@
 import { useState } from 'react'
+import { APP_GUIDE_ID } from '../defaults.js'
+import NotesSearch from './NotesSearch.jsx'
+import PracticeNav from '../practice/PracticeNav.jsx'
+
+const TITLES = { explorer: 'EXPLORER', notes: 'NOTES', practice: 'PRACTICE' }
 
 function Section({ title, actions = [], children }) {
   const [open, setOpen] = useState(true)
@@ -134,6 +139,7 @@ function DatabaseNode({ name, active, schema, expanded, onToggle, onSelectDb, on
 }
 
 export default function Explorer({
+  view, practice, search,
   databases, activeDb, schemas, onSelectDb, onRefresh, onNewDb, onResetDb, onDeleteDb, onRunTable, onOpenEr, onInsert,
   files, notes, activeTab, onOpenFile, onNewFile, onRenameFile, onDeleteFile, onOpenNote,
 }) {
@@ -149,8 +155,9 @@ export default function Explorer({
 
   return (
     <aside className="sidebar">
-      <div className="sidebar-title">EXPLORER</div>
-      <div className="sidebar-scroll">
+      <div className="sidebar-title">{TITLES[view]}</div>
+      {/* hidden, not unmounted, so the tree stays expanded when switching to another view and back */}
+      <div className="sidebar-scroll" hidden={view !== 'explorer'}>
         <Section
           title="Databases"
           actions={[
@@ -196,9 +203,18 @@ export default function Explorer({
           ))}
           {!files.length && <div className="tree-row tree-note" style={{ paddingLeft: 22 }}>No files. Click + to create one.</div>}
         </Section>
+      </div>
 
-        <Section title="Notes">
-          {notes.map((n) => (
+      {view === 'practice' && (
+        <div className="sidebar-scroll">
+          <PracticeNav practice={practice} />
+        </div>
+      )}
+
+      {view === 'notes' && (
+        <div className="sidebar-scroll">
+          <NotesSearch {...search} />
+          {notes.filter((n) => n.id !== APP_GUIDE_ID).map((n) => (
             <div
               key={n.id}
               className={`tree-row ${`note:${n.id}` === activeTab ? 'selected' : ''}`}
@@ -209,8 +225,8 @@ export default function Explorer({
               <span className="label">{n.name}</span>
             </div>
           ))}
-        </Section>
-      </div>
+        </div>
+      )}
     </aside>
   )
 }

@@ -358,15 +358,60 @@ HAVING COUNT(*) > 2;
 | Cannot use aggregate functions | Can use aggregate functions    |
 
 ### 9.6 Order of Execution (Very Important)
-Written order:
+
+A query does **not** run in the order you write it. `FROM` runs first, and `SELECT` runs almost last.
+
+| You write | It runs |
+|-----------|---------|
+| 1. `SELECT` (with `DISTINCT`) | 1. `FROM` / `JOIN` |
+| 2. `FROM` / `JOIN` | 2. `WHERE` |
+| 3. `WHERE` | 3. `GROUP BY` |
+| 4. `GROUP BY` | 4. `HAVING` |
+| 5. `HAVING` | 5. `SELECT` |
+| 6. `ORDER BY` | 6. `DISTINCT` |
+| 7. `LIMIT` | 7. `ORDER BY` |
+| | 8. `LIMIT` |
+
+**One query with all the main clauses:** the 2 departments with the highest average salary, counting only employees who earn 50000 or more, and only departments with at least 2 such employees.
+
+```sql
+SELECT d.dept_name,                            -- 5
+       COUNT(*) AS total,
+       ROUND(AVG(e.salary)) AS avg_salary
+FROM employees e                               -- 1
+JOIN departments d ON e.dept_id = d.dept_id    -- 1
+WHERE e.salary >= 50000                        -- 2
+GROUP BY d.dept_name                           -- 3
+HAVING COUNT(*) >= 2                           -- 4
+ORDER BY avg_salary DESC                       -- 6
+LIMIT 2;                                       -- 7
 ```
-SELECT → FROM → WHERE → GROUP BY → HAVING → ORDER BY → LIMIT
-```
-Actual execution order:
-```
-FROM → JOIN → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT
-```
-That's why you can't use a `SELECT` alias inside `WHERE`.
+
+**What happens at each step** (with the `company` data; there is no `DISTINCT` here, so 7 steps):
+
+| Step | Clause | What it does | What is left |
+|------|--------|--------------|--------------|
+| 1 | `FROM` + `JOIN` | Takes the tables and joins them. Neha has no department, so she drops out | 9 rows |
+| 2 | `WHERE` | Removes **rows**: Rohan earns 45000 | 8 rows |
+| 3 | `GROUP BY` | Puts the rows into groups, one per department | 4 groups: IT 2, Sales 3, Finance 2, HR 1 |
+| 4 | `HAVING` | Removes **groups**: HR has only 1 employee | 3 groups |
+| 5 | `SELECT` | Calculates the columns and gives them their aliases | 3 rows |
+| 6 | `ORDER BY` | Sorts: IT 82500, Finance 70000, Sales 56667 | 3 rows, sorted |
+| 7 | `LIMIT` | Keeps the first 2 | **IT, Finance** |
+
+**Why this matters:**
+
+| You try | Result | Reason |
+|---------|--------|--------|
+| A `SELECT` alias in `WHERE` | ❌ Error | `WHERE` runs before `SELECT`, so the alias does not exist yet |
+| `COUNT(*)` in `WHERE` | ❌ Error | The groups do not exist yet. Use `HAVING` |
+| A `SELECT` alias in `HAVING` | ❌ Error in PostgreSQL | `HAVING` also runs before `SELECT`. MySQL allows it |
+| A `SELECT` alias in `ORDER BY` | ✅ Works | `ORDER BY` runs after `SELECT` |
+
+> **Interview tip:** Remember it as **F-W-G-H-S-D-O-L**: From, Where, Group by, Having, Select, Distinct, Order by, Limit.
+> This is the *logical* order. The database may work differently inside to be faster, but the result is the same.
+
+> PostgreSQL also accepts a `SELECT` alias in `GROUP BY`. That is a special extra, not standard SQL.
 
 ### 9.7 JOINS
 ```sql
@@ -547,3 +592,30 @@ JOIN employees e2
 - **Index** → faster reads, slower writes.
 - **View** → saved query / virtual table.
 - **ACID** → Atomicity, Consistency, Isolation, Durability.
+
+---
+
+## 13. PostgreSQL vs MySQL
+
+Both use SQL, but some commands and functions are different.
+
+| MySQL | PostgreSQL way | psql shortcut |
+|-------|----------------|---------------|
+| `USE company;` | connect to the database | `\c company` |
+| `SHOW DATABASES;` | `SELECT datname FROM pg_database;` | `\l` |
+| `SHOW TABLES;` | `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public';` | `\dt` |
+| `DESCRIBE employees;` | query `information_schema.columns` | `\d employees` |
+
+Other differences worth knowing:
+
+| Task | MySQL | PostgreSQL |
+|------|-------|------------|
+| Auto-number id | `INT AUTO_INCREMENT` | `SERIAL` or `INT GENERATED ALWAYS AS IDENTITY` |
+| Year of a date | `YEAR(hire_date)` | `EXTRACT(YEAR FROM hire_date)` |
+| Month of a date | `MONTH(hire_date)` | `EXTRACT(MONTH FROM hire_date)` |
+| Days between dates | `DATEDIFF(d2, d1)` | `d2 - d1` |
+| Today | `CURDATE()` | `CURRENT_DATE` |
+| Join text | `CONCAT(a, b)` | `a \|\| b` or `CONCAT(a, b)` |
+| Case-insensitive LIKE | `LIKE` | `ILIKE` |
+| Text in quotes | `'text'` or `"text"` | `'text'` only. `"..."` means a column/table name |
+| All rows from both tables | `LEFT JOIN` and `RIGHT JOIN` combined with `UNION` | `FULL OUTER JOIN` |

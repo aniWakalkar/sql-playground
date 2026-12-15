@@ -1,6 +1,6 @@
-# SQL Studio Guide
+# SQL Playground Guide
 
-SQL Studio is a small, VS Code-style tool for learning SQL.
+SQL Playground is a small, VS Code-style tool for learning SQL.
 It runs **real PostgreSQL** inside your browser, so there is no server, password or install.
 
 | Screen | What it does |
@@ -8,6 +8,8 @@ It runs **real PostgreSQL** inside your browser, so there is no server, password
 | **Left: Explorer** | Your databases. Click ▸ to see how many tables each has, then expand a table to see its columns. 🔑 = primary key, 🔗 = foreign key. |
 | **Middle: Editor** | Write SQL here. It is the same editor as VS Code. |
 | **Right: Output** | Results of every query you run, plus errors and hints. |
+
+The icons on the far left open, from top to bottom: the Explorer, the notes (with search), SQL practice and this guide.
 
 Your query files and data are saved automatically **in this browser**.
 
@@ -71,7 +73,8 @@ These work just like in VS Code.
 | <kbd>Ctrl</kbd>+<kbd>F</kbd> / <kbd>Ctrl</kbd>+<kbd>H</kbd> | Find / replace |
 | <kbd>Ctrl</kbd>+<kbd>G</kbd> | Go to line |
 | <kbd>F1</kbd> | Command palette (all editor commands) |
-| <kbd>Ctrl</kbd>+<kbd>B</kbd> | Show / hide the Explorer |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | Search all notes |
+| <kbd>Ctrl</kbd>+<kbd>B</kbd> | Show / hide the sidebar (Explorer, Notes or Practice) |
 | <kbd>Ctrl</kbd>+<kbd>J</kbd> | Show / hide the Output panel (it also opens by itself when you run a query) |
 | <kbd>Alt</kbd>+<kbd>N</kbd> | New query file |
 | <kbd>Alt</kbd>+<kbd>W</kbd> | Close tab |
@@ -87,7 +90,7 @@ Then press <kbd>Tab</kbd> to jump between the blanks.
 
 ## Databases
 
-- `company` is your practice database. It has the 9 tables from `SQL/company.sql`.
+- `company` is your practice database. It has the 9 tables from `content/company.sql`.
 - Make your own database: the **+** next to *Databases*, or run:
 
 ```sql
@@ -100,47 +103,57 @@ CREATE DATABASE playground;
 USE company;
 ```
 
+- MySQL commands `SHOW DATABASES;`, `SHOW TABLES;` and `DESCRIBE employees;` work here too, and so do the psql shortcuts `\l`, `\dt` and `\d employees`.
 - **Messed up the data?** Hover over `company` in the Explorer and click ↺ (Reset). Everything goes back to the original data.
 
 ---
 
-## PostgreSQL vs MySQL / SQLite
+## What's inside the `company` database
 
-This tool uses **PostgreSQL**. Some MySQL habits are different here.
-SQL Studio understands the common ones and shows you the real PostgreSQL way:
+9 tables, **10 rows each**.
 
-| You type (MySQL) | PostgreSQL way | psql shortcut |
-|------------------|----------------|---------------|
-| `USE company;` | connect to the database | `\c company` |
-| `SHOW DATABASES;` | `SELECT datname FROM pg_database;` | `\l` |
-| `SHOW TABLES;` | `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public';` | `\dt` |
-| `DESCRIBE employees;` | query `information_schema.columns` | `\d employees` |
+| Table | Columns |
+|-------|---------|
+| **employees** | emp_id, name, gender, salary, dept_id, level_id, manager_id, hire_date, email |
+| **departments** | dept_id, dept_name, location |
+| **levels** | level_id, level_name, min_salary, max_salary |
+| **projects** | project_id, project_name, dept_id, budget, start_date, end_date |
+| **devices** | device_id, device_type, brand, serial_no, emp_id, assigned_date |
+| **addresses** | address_id, emp_id, address_type, street, city_id, pincode |
+| **cities** | city_id, city_name, state_id |
+| **states** | state_id, state_name, country_id |
+| **countries** | country_id, country_name, country_code, continent |
 
-Other differences worth knowing:
-
-| Task | MySQL | PostgreSQL |
-|------|-------|------------|
-| Auto-number id | `INT AUTO_INCREMENT` | `SERIAL` or `INT GENERATED ALWAYS AS IDENTITY` |
-| Year of a date | `YEAR(hire_date)` | `EXTRACT(YEAR FROM hire_date)` |
-| Days between dates | `DATEDIFF(d2, d1)` | `d2 - d1` |
-| Today | `CURDATE()` | `CURRENT_DATE` |
-| Join text | `CONCAT(a, b)` | `a \|\| b` or `CONCAT(a, b)` |
-| Case-insensitive LIKE | `LIKE` | `ILIKE` |
-| Text in quotes | `'text'` or `"text"` | `'text'` only. `"..."` means a column/table name |
-
-```sql
-SELECT name,
-       EXTRACT(YEAR FROM hire_date) AS joined_year,
-       CURRENT_DATE - hire_date     AS days_in_company
-FROM employees
-ORDER BY days_in_company DESC;
 ```
-
-**Practise safely with a transaction.** Nothing is saved until you `COMMIT`:
-
-```sql
-BEGIN;
-DELETE FROM devices WHERE emp_id IS NULL;
-SELECT COUNT(*) FROM devices;   -- 8
-ROLLBACK;                        -- undo! back to 10
+departments ──< employees >── levels
+     │            │  │  └──< devices      (one employee → many devices)
+     │            │  └─────< addresses >── cities >── states >── countries
+     └──< projects └── manager_id → employees (self join)
 ```
+`──<` means "one → many". For example, one department has many employees.
+
+Edge cases planted for you:
+- **employees:** Neha has no department, two people are named *Amit Kumar*, some emails are NULL, two salaries are tied at 75000, `manager_id` points to another employee (self join)
+- **departments:** Marketing, Operations, Legal, Support, R&D and Admin have no employees
+- **levels:** Intern and Manager → CEO have nobody yet
+- **projects:** AI Chatbot has no department
+- **addresses:** Priya and Anjali have 2 addresses (Anjali's permanent one is in London), employees 9 and 10 have none
+- **cities / states / countries:** Maharashtra has 2 cities, Ontario has no cities, Japan, Australia, UAE, Singapore and France have no states, several cities have no employees living there
+- **devices:** 2 are unassigned, Rahul and Priya have 2 each
+
+---
+
+## Practice
+
+Click the **graduation cap icon** on the far left. There are two rounds, and you can start with either one:
+
+| Round | What you do |
+|-------|-------------|
+| **Theory** | Answer multiple-choice questions |
+| **Practical** | Look at the sample data, then write a query. **Run** (<kbd>Ctrl</kbd>+<kbd>Enter</kbd>) only shows its result. **Submit and next** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd>) checks your answer and opens the next question if it is right |
+
+- Each round has 5 levels, from Beginner to Expert, with 20 questions each. Solve all 20 to open the next level.
+- The question numbers are in the sidebar on the left. Click the **←** heading above them to go back to the levels.
+- The **Answer** button of a practical question opens after 3 wrong answers. **Run** does not count.
+- Practice uses its own copy of the `company` data, so your databases never change.
+- Your progress is saved in this browser.

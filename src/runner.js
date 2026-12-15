@@ -70,7 +70,7 @@ async function runStatement(text, dbName, ctx) {
       blocks: [{
         kind: 'message',
         message: `Now using database "${name}"`,
-        note: isMeta ? undefined : `USE comes from MySQL. In PostgreSQL you connect to a database instead (psql: \\c ${name}). SQL Studio accepts both.`,
+        note: isMeta ? undefined : `USE comes from MySQL. In PostgreSQL you connect to a database instead (psql: \\c ${name}). SQL Playground accepts both.`,
       }],
     }
   }
@@ -119,13 +119,13 @@ async function runStatement(text, dbName, ctx) {
 
   if (/^(?:show tables|\\dt)$/i.test(cmd)) {
     const why = isMeta ? '\\dt is a psql shortcut.' : 'SHOW TABLES is MySQL. PostgreSQL does not have it.'
-    return runSql(LIST_TABLES_SQL, dbName, ctx, `${why} SQL Studio ran this instead:\n${LIST_TABLES_SQL};`)
+    return runSql(LIST_TABLES_SQL, dbName, ctx, `${why} SQL Playground ran this instead:\n${LIST_TABLES_SQL};`)
   }
 
   if ((m = /^(?:describe|desc|\\d) "?(\w+)"?$/i.exec(cmd))) {
     const query = describeSql(m[1].toLowerCase())
     const why = isMeta ? '\\d is a psql shortcut.' : 'DESCRIBE is MySQL. PostgreSQL does not have it.'
-    return runSql(query, dbName, ctx, `${why} SQL Studio ran this instead:\n${query};`)
+    return runSql(query, dbName, ctx, `${why} SQL Playground ran this instead:\n${query};`)
   }
 
   if (isMeta) throw new Error(`unknown command "${cmd}". Supported psql shortcuts: \\c <db>, \\l, \\dt, \\d <table>`)
@@ -137,18 +137,20 @@ async function runSql(text, dbName, ctx, note) {
   const db = await ctx.getDatabase(dbName)
   const results = await db.exec(text, { rowMode: 'array' })
   if (!results.length) return { blocks: [{ kind: 'message', message: 'Done', note }] }
-  return {
-    blocks: results.map((r) =>
-      r.fields.length
-        ? {
-            kind: 'rows',
-            columns: r.fields.map((f) => ({ name: f.name, numeric: NUMERIC_TYPES.has(f.dataTypeID) })),
-            rows: r.rows,
-            note,
-          }
-        : { kind: 'message', message: commandMessage(r, text), note },
-    ),
-  }
+  return { blocks: toBlocks(results, text).map((block) => ({ ...block, note })) }
+}
+
+// PGlite results -> what ResultTable and the Output panel show
+export function toBlocks(results, text) {
+  return results.map((r) =>
+    r.fields.length
+      ? {
+          kind: 'rows',
+          columns: r.fields.map((f) => ({ name: f.name, numeric: NUMERIC_TYPES.has(f.dataTypeID) })),
+          rows: r.rows,
+        }
+      : { kind: 'message', message: commandMessage(r, text) },
+  )
 }
 
 const ROW_COMMANDS = new Set(['INSERT', 'UPDATE', 'DELETE', 'MERGE', 'COPY'])
