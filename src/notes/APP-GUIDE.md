@@ -74,7 +74,7 @@ These work just like in VS Code.
 | <kbd>Ctrl</kbd>+<kbd>G</kbd> | Go to line |
 | <kbd>F1</kbd> | Command palette (all editor commands) |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | Search all notes |
-| <kbd>Ctrl</kbd>+<kbd>B</kbd> | Show / hide the sidebar (Explorer, Notes or Practice) |
+| <kbd>Ctrl</kbd>+<kbd>B</kbd> | Show / hide the sidebar (Explorer or Notes) |
 | <kbd>Ctrl</kbd>+<kbd>J</kbd> | Show / hide the Output panel (it also opens by itself when you run a query) |
 | <kbd>Alt</kbd>+<kbd>N</kbd> | New query file |
 | <kbd>Alt</kbd>+<kbd>W</kbd> | Close tab |
@@ -153,7 +153,8 @@ Click the **graduation cap icon** on the far left. There are two rounds, and you
 | **Practical** | Look at the sample data, then write a query. **Run** (<kbd>Ctrl</kbd>+<kbd>Enter</kbd>) only shows its result. **Submit and next** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd>) checks your answer and opens the next question if it is right |
 
 - Each round has 5 levels, from Beginner to Expert, with 20 questions each. Solve all 20 to open the next level.
-- The question numbers are in the sidebar on the left. Click the **←** heading above them to go back to the levels.
+- The question numbers are above the question. Click **← SQL Practice** to go back to the levels.
+- In the practical round, the table data and your result are on the right. You can drag the line in the middle.
 - The **Answer** button of a practical question opens after 3 wrong answers. **Run** does not count.
 - Practice uses its own copy of the `company` data, so your databases never change.
 - Your progress is saved in this browser.
